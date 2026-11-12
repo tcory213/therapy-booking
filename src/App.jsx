@@ -2198,8 +2198,13 @@ export default function App() {
       // 避免前台直接讀取 Firestore 造成病患個資外洩
       const onErr = (e) => { console.error("Firestore listener error:", e); setFireErr("Firestore 連線錯誤：" + e.message); };
       refreshFrontSlots(loadRange);
-      const interval = setInterval(() => refreshFrontSlots(loadRange), 20000); // 每 20 秒刷新，同時讓 API 保持溫熱
-      return () => { clearInterval(interval); };
+      // 每 20 秒刷新，同時讓 API 保持溫熱。頁面在背景（切到別的分頁、手機鎖屏、視窗最小化）時暫停，
+      // 避免沒人在看的分頁一直讀取 Firestore 產生費用；切回前景時立刻刷新一次。
+      const isVisible = () => typeof document === "undefined" || document.visibilityState === "visible";
+      const interval = setInterval(() => { if (isVisible()) refreshFrontSlots(loadRange); }, 20000);
+      const onVisible = () => { if (isVisible()) refreshFrontSlots(loadRange); };
+      document.addEventListener("visibilitychange", onVisible);
+      return () => { clearInterval(interval); document.removeEventListener("visibilitychange", onVisible); };
     }
   }, [loadRange, page]);
 
