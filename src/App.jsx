@@ -1953,6 +1953,18 @@ function ThFilterBar({ filterTh, setFilterTh, showNames, onLuClick }) {
   </div>);
 }
 
+// 後台免重新輸入密碼的有效時間（同一台裝置、從輸入密碼成功起算）。要改時限只要改這個數字。
+const ADMIN_SESSION_HOURS = 24;
+const ADMIN_LOGIN_STAMP_KEY = "adminLoginAt";
+function markAdminLoginStamp() { try { localStorage.setItem(ADMIN_LOGIN_STAMP_KEY, String(Date.now())); } catch (e) { /* 無痕或封鎖儲存時就每次都要輸入密碼 */ } }
+function clearAdminLoginStamp() { try { localStorage.removeItem(ADMIN_LOGIN_STAMP_KEY); } catch (e) { /* ignore */ } }
+function adminLoginIsRecent() {
+  try {
+    const t = Number(localStorage.getItem(ADMIN_LOGIN_STAMP_KEY));
+    return Number.isFinite(t) && t > 0 && Date.now() - t >= 0 && Date.now() - t < ADMIN_SESSION_HOURS * 3600 * 1000;
+  } catch (e) { return false; }
+}
+
 function PwGate({ onAuth }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
@@ -1966,6 +1978,7 @@ function PwGate({ onAuth }) {
       // 強制刷新 ID token，確保 Firestore 規則會用到的憑證已經真正就緒，
       // 避免登入後立刻訂閱 onSnapshot 時因為憑證還沒同步好而被規則擋下（permission-denied）
       await cred.user.getIdToken(true);
+      markAdminLoginStamp();
       onAuth();
     } catch (e) {
       if (e.code === "auth/invalid-credential" || e.code === "auth/wrong-password") setErr("密碼錯誤");
@@ -2004,11 +2017,21 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
 
   // Restore admin session on reload
+  // 同一台裝置在 ADMIN_SESSION_HOURS 小時內輸入過密碼：重新整理後直接回到後台、不必再輸入密碼；
+  // 超過時限（或沒有登入紀錄）：自動登出，回到前台，要再輸入密碼。
+  // 只在「頁面剛載入的第一次回報」做這個判斷，避免誤傷剛輸入完密碼的登入流程。
   useEffect(() => {
+    let isInitial = true;
     const unsub = onAuthStateChanged(auth, (user) => {
+      const initial = isInitial; isInitial = false;
       if (user && user.email === ADMIN_EMAIL) {
+        if (initial && !adminLoginIsRecent()) {
+          signOut(auth).catch(e => console.error(e)).finally(() => setAuthReady(true));
+          return;
+        }
         user.getIdToken(true).finally(() => {
-          setPage(p => p === "front" ? "front" : "admin");
+          if (initial) setPage("admin");
+          else setPage(p => p === "front" ? "front" : "admin");
           setAuthReady(true);
         });
         return;
@@ -2020,6 +2043,7 @@ export default function App() {
 
   const handleLogout = async () => {
     try { await signOut(auth); } catch (e) { console.error(e); }
+    clearAdminLoginStamp();
     setPage("front");
   };
 
