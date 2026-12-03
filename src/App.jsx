@@ -335,7 +335,7 @@ function BookingForm({ date, time, appts, onBook, onClose, isAdmin, cs, mainSlot
     let matches = [];
     if (field === "chartNum") matches = patientDB.filter(p => p.chartNum === String(parseInt(v)||0));
     else if (field === "name") matches = patientDB.filter(p => p.name.includes(v));
-    else if (field === "bday") matches = patientDB.filter(p => p.birthday === v.replace(/\D/g,"").slice(0,6));
+    else if (field === "bday") matches = patientDB.filter(p => p.birthday === fmtBdayInput(v));
     else if (field === "idNum") matches = patientDB.filter(p => p.idNum === v.toUpperCase());
     if (matches.length === 1) applyDBRow(matches[0]);
     else if (matches.length > 1) setDbPicker(matches);
@@ -464,7 +464,7 @@ function BookingForm({ date, time, appts, onBook, onClose, isAdmin, cs, mainSlot
   const submit = () => {
     if (!patient.trim()) { setErr("請輸入患者姓名"); return; }
     if (isAdmin && !chartNum.trim()) { setErr("請輸入病歷號"); return; }
-    if (!isAdmin && (!bday.trim() || bday.length !== 6)) { setErr("請輸入民國年月日六碼"); return; }
+    if (!isAdmin && !isValidBdayFront(bday.trim())) { setErr("請輸入生日（民國年月日，六碼或七碼；民國100年後出生為七碼，如 1000515）"); return; }
     if (selTreats.length === 0) { setErr("請選擇至少一項治療項目"); return; }
     if (!isAdmin && specialAllow && selTreats.some(t => !specialAllow.includes(t))) { setErr(`本日僅開放${specialAllow.map(id => TREAT_MAP[id]).join("、")}預約`); return; }
     if (!selTh) { setErr("請選擇治療師"); return; }
@@ -524,8 +524,8 @@ function BookingForm({ date, time, appts, onBook, onClose, isAdmin, cs, mainSlot
     <div style={{ background: "#F5EDDC", borderRadius: 7, padding: "8px 12px", display: "flex", gap: 14, fontSize: 12, color: "#5A4A3A" }}><span>📅 {ds}</span><span>🕐 {time}</span></div>
     <div><label style={lbl}>患者姓名 *</label><input value={patient} onChange={e => setPatient(e.target.value)} onBlur={e => isAdmin && dbSearch("name", e.target.value)} style={inp} placeholder="請輸入全名" /></div>
     {isAdmin && <div><label style={lbl}>病歷號 *</label><input value={chartNum} onChange={e => setChartNum(e.target.value)} onBlur={e => dbSearch("chartNum", e.target.value)} style={inp} placeholder="請輸入病歷號" /></div>}
-    {isAdmin && <div><label style={lbl}>生日（民國年月日六碼，選填）</label><input value={bday} onChange={e => setBday(e.target.value.replace(/\D/g, "").slice(0, 6))} onBlur={e => dbSearch("bday", e.target.value)} style={inp} placeholder="如 800515" maxLength={6} /></div>}
-    {!isAdmin && <div><label style={lbl}>生日（民國年月日六碼）*</label><input value={bday} onChange={e => setBday(e.target.value.replace(/\D/g, "").slice(0, 6))} style={inp} placeholder="如 800515" maxLength={6} /></div>}
+    {isAdmin && <div><label style={lbl}>生日（民國年月日，六碼或七碼，選填）</label><input value={bday} onChange={e => setBday(fmtBdayInput(e.target.value))} onBlur={e => dbSearch("bday", e.target.value)} style={inp} placeholder="如 800515 或 1000515" maxLength={7} /></div>}
+    {!isAdmin && <div><label style={lbl}>生日（民國年月日，六碼或七碼）*</label><input value={bday} onChange={e => setBday(fmtBdayInput(e.target.value))} style={inp} placeholder="如 800515 或 1000515" maxLength={7} /></div>}
     {!isAdmin && <div><label style={lbl}>病歷號（選填）</label><input value={chartNum} onChange={e => setChartNum(e.target.value)} style={inp} placeholder="若有病歷號請填入" /></div>}
     {/* Patient DB picker */}
     {dbPicker && <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={() => setDbPicker(null)}>
@@ -644,7 +644,7 @@ function LuBookingForm({ date, time, appts, onBook, onClose, isAdmin, luSlotCfg,
     let matches = [];
     if (field === "chartNum") matches = patientDB.filter(p => p.chartNum === String(parseInt(v)||0));
     else if (field === "name") matches = patientDB.filter(p => p.name.includes(v));
-    else if (field === "bday") matches = patientDB.filter(p => p.birthday === v.replace(/\D/g,"").slice(0,6));
+    else if (field === "bday") matches = patientDB.filter(p => p.birthday === fmtBdayInput(v));
     if (matches.length === 1) applyDBRow(matches[0]);
     else if (matches.length > 1) setDbPicker(matches);
   };
@@ -680,14 +680,14 @@ function LuBookingForm({ date, time, appts, onBook, onClose, isAdmin, luSlotCfg,
   const doBook = () => {
     if (!patient.trim()) { setErr("請輸入患者姓名"); return; }
     if (isAdmin && !chartNum.trim()) { setErr("請輸入病歷號"); return; }
-    if (!isAdmin && (!bday.trim() || bday.length !== 6)) { setErr("請輸入民國年月日六碼"); return; }
+    if (!isAdmin && !isValidBdayFront(bday.trim())) { setErr("請輸入生日（民國年月日，六碼或七碼；民國100年後出生為七碼，如 1000515）"); return; }
     if (!luValidRange(time, dur)) { setErr("超出盧獨立時段"); return; }
     finalBook({ id: Date.now(), date: ds, time, duration: dur, patient: patient.trim(), birthday: bday.trim(), idNum: idNum.trim(), chartNum: chartNum.trim(), selfRef, note: note.trim() });
   };
   const submit = () => {
     if (!patient.trim()) { setErr("請輸入患者姓名"); return; }
     if (isAdmin && !chartNum.trim()) { setErr("請輸入病歷號"); return; }
-    if (!isAdmin && (!bday.trim() || bday.length !== 6)) { setErr("請輸入生日（民國六碼）"); return; }
+    if (!isAdmin && !isValidBdayFront(bday.trim())) { setErr("請輸入生日（民國年月日，六碼或七碼；民國100年後出生為七碼，如 1000515）"); return; }
     if (!isAdmin && hasBuf) { setErr("此時段緊鄰連續治療，需留緩衝時間，無法預約"); return; }
     if (isAdmin && hasBuf && !occupied) { setConfirmBuf({ patient: patient.trim(), birthday: bday.trim(), idNum: idNum.trim(), chartNum: chartNum.trim(), note: note.trim() }); return; }
     doBook();
@@ -701,8 +701,8 @@ function LuBookingForm({ date, time, appts, onBook, onClose, isAdmin, luSlotCfg,
     <div><label style={aLbl}>患者姓名 *</label><input value={patient} onChange={e => setPatient(e.target.value)} onBlur={e => isAdmin && dbSearch("name", e.target.value)} style={aInp} placeholder="請輸入全名" /></div>
     {isAdmin && <div><label style={aLbl}>病歷號 *</label><input value={chartNum} onChange={e => setChartNum(e.target.value)} onBlur={e => dbSearch("chartNum", e.target.value)} style={aInp} placeholder="請輸入病歷號" /></div>}
     {isAdmin
-      ? <div><label style={aLbl}>生日（民國年月日六碼，選填）</label><input value={bday} onChange={e => setBday(e.target.value.replace(/\D/g, "").slice(0, 6))} onBlur={e => dbSearch("bday", e.target.value)} style={aInp} placeholder="如 800515" maxLength={6} /></div>
-      : <div><label style={aLbl}>生日（民國年月日六碼）*</label><input value={bday} onChange={e => setBday(e.target.value.replace(/\D/g, "").slice(0, 6))} style={aInp} placeholder="如 800515" maxLength={6} /></div>}
+      ? <div><label style={aLbl}>生日（民國年月日，六碼或七碼，選填）</label><input value={bday} onChange={e => setBday(fmtBdayInput(e.target.value))} onBlur={e => dbSearch("bday", e.target.value)} style={aInp} placeholder="如 800515 或 1000515" maxLength={7} /></div>
+      : <div><label style={aLbl}>生日（民國年月日，六碼或七碼）*</label><input value={bday} onChange={e => setBday(fmtBdayInput(e.target.value))} style={aInp} placeholder="如 800515 或 1000515" maxLength={7} /></div>}
     {!isAdmin && <div><label style={aLbl}>病歷號（選填）</label><input value={chartNum} onChange={e => setChartNum(e.target.value)} style={aInp} placeholder="若有病歷號請填入" /></div>}
     {dbPicker && <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={() => setDbPicker(null)}>
       <div style={{ background: "white", borderRadius: 12, padding: 20, maxWidth: 380, width: "100%", fontFamily: "'Noto Sans TC', sans-serif", maxHeight: 400, overflow: "auto" }} onClick={e => e.stopPropagation()}>
@@ -790,7 +790,7 @@ function AdminDetail({ appt, appts, onClose, onDelete, onUpdate, onAlert, onCopy
         <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>姓名</label><input value={editPatient} onChange={e => setEditPatient(e.target.value)} style={{ ...sel, cursor: "text" }} /></div>
         <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>病歷號</label><input value={editChartNum} onChange={e => setEditChartNum(e.target.value)} style={{ ...sel, cursor: "text" }} /></div>
         <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>身分證字號</label><input value={editIdNum} onChange={e => setEditIdNum(e.target.value.toUpperCase())} style={{ ...sel, cursor: "text" }} maxLength={10} /></div>
-        <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>生日（民國六碼）</label><input value={editBday} onChange={e => setEditBday(e.target.value.replace(/\D/g,"").slice(0,6))} style={{ ...sel, cursor: "text" }} maxLength={6} /></div>
+        <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>生日（民國年月日，六碼或七碼）</label><input value={editBday} onChange={e => setEditBday(fmtBdayInput(e.target.value))} style={{ ...sel, cursor: "text" }} maxLength={7} /></div>
         <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>治療師</label><select value={th} onChange={e => setTh(e.target.value)} style={sel}>{[...THERAPISTS.map(t2 => <option key={t2.id} value={t2.id}>{t2.name}</option>), <option key="X" value="X">不指定</option>]}</select></div>
         <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>班內／班外</label><select value={onDuty ? "on" : "off"} onChange={e => setOnDuty(e.target.value === "on")} style={sel}><option value="on">班內</option><option value="off">班外</option></select></div>
         <div><label style={{ fontSize: 11, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>自轉／非自轉</label><select value={selfRef ? "self" : "other"} onChange={e => setSelfRef(e.target.value === "self")} style={sel}><option value="self">自轉</option><option value="other">非自轉</option></select></div>
@@ -971,7 +971,7 @@ function PhoneLookup({ onAlert }) {
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
 
-  const readyToSearch = mode === "chart" ? chartQuery.trim().length > 0 : (nameQuery.trim() && bdayQuery.length === 6);
+  const readyToSearch = mode === "chart" ? chartQuery.trim().length > 0 : (nameQuery.trim() && isValidBdayFront(bdayQuery));
 
   useEffect(() => {
     if (!readyToSearch) { setResults([]); setSearched(false); return; }
@@ -1020,9 +1020,9 @@ function PhoneLookup({ onAlert }) {
     {mode === "chart" && <input value={chartQuery} onChange={e => setChartQuery(e.target.value)} placeholder="輸入病歷號" style={{ width: "100%", padding: "14px 18px", borderRadius: 10, border: "1.5px solid #D4C5A9", fontSize: 19, background: "#FFFDF5", fontFamily: "'Noto Sans TC', sans-serif", boxSizing: "border-box", outline: "none", textAlign: "center" }} />}
     {mode === "namebday" && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <input value={nameQuery} onChange={e => setNameQuery(e.target.value)} placeholder="輸入姓名" style={{ width: "100%", padding: "12px 18px", borderRadius: 10, border: "1.5px solid #D4C5A9", fontSize: 17, background: "#FFFDF5", fontFamily: "'Noto Sans TC', sans-serif", boxSizing: "border-box", outline: "none", textAlign: "center" }} />
-      <input value={bdayQuery} onChange={e => setBdayQuery(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="生日（民國六碼，如 800515）" style={{ width: "100%", padding: "12px 18px", borderRadius: 10, border: "1.5px solid #D4C5A9", fontSize: 17, background: "#FFFDF5", fontFamily: "'Noto Sans TC', sans-serif", boxSizing: "border-box", outline: "none", textAlign: "center", letterSpacing: 3 }} maxLength={6} />
+      <input value={bdayQuery} onChange={e => setBdayQuery(fmtBdayInput(e.target.value))} placeholder="生日（民國六或七碼，如 800515）" style={{ width: "100%", padding: "12px 18px", borderRadius: 10, border: "1.5px solid #D4C5A9", fontSize: 17, background: "#FFFDF5", fontFamily: "'Noto Sans TC', sans-serif", boxSizing: "border-box", outline: "none", textAlign: "center", letterSpacing: 3 }} maxLength={7} />
     </div>}
-    {mode === "namebday" && (!nameQuery.trim() || bdayQuery.length < 6) && (nameQuery || bdayQuery) && <p style={{ textAlign: "center", fontSize: 14, color: "#B5A898", margin: "8px 0 0 0" }}>請同時輸入姓名和生日（六碼）</p>}
+    {mode === "namebday" && (!nameQuery.trim() || !isValidBdayFront(bdayQuery)) && (nameQuery || bdayQuery) && <p style={{ textAlign: "center", fontSize: 14, color: "#B5A898", margin: "8px 0 0 0" }}>請同時輸入姓名和生日（六碼或七碼）</p>}
     {searched && !searching && results.length === 0 && <div style={{ textAlign: "center", padding: "30px 0", color: "#8B7355" }}><div style={{ fontSize: 38, marginBottom: 8 }}>📭</div><p style={{ margin: 0, fontSize: 16 }}>查無今日以後的預約紀錄</p></div>}
     {results.length > 0 && <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}><p style={{ fontSize: 15, color: "#8B7355", margin: 0 }}>找到 {results.length} 筆</p>
       {results.map(a => { const isLu = a.sys === "lu"; const thObj = isLu ? null : (TH_MAP[a.therapist] || TH_MAP["X"]); const color = isLu ? LU_COLOR : thObj.color; const isToday = a.date === fd(new Date()); return (<div key={a.id} style={{ background: "#FFFDF5", border: `1.5px solid ${color}40`, borderRadius: 10, padding: 16 }}>
@@ -1387,7 +1387,7 @@ function AdminLookup({ appts, luAppts, onApptClick, onLuApptClick }) {
         <button key={m.k} onClick={() => { setMode(m.k); setQuery(""); }} style={{ flex: 1, padding: "7px 0", borderRadius: 7, border: mode === m.k ? "2px solid #C2563A" : "1.5px solid #D4C5A9", background: mode === m.k ? "#FFF0EB" : "#FFFDF5", color: mode === m.k ? "#C2563A" : "#5A4A3A", fontWeight: mode === m.k ? 700 : 500, fontSize: 13, cursor: "pointer", fontFamily: "'Noto Sans TC', sans-serif" }}>{m.l}</button>
       ))}
     </div>
-    <input value={query} onChange={e => setQuery(mode === "bday" ? e.target.value.replace(/\D/g,"").slice(0,6) : e.target.value)} placeholder={mode === "chart" ? "輸入病歷號（支援模糊搜尋）" : mode === "name" ? "輸入姓名（支援模糊搜尋）" : "輸入生日六碼（如 800515）"} style={inp} maxLength={mode === "bday" ? 6 : 50} />
+    <input value={query} onChange={e => setQuery(mode === "bday" ? fmtBdayInput(e.target.value) : e.target.value)} placeholder={mode === "chart" ? "輸入病歷號（支援模糊搜尋）" : mode === "name" ? "輸入姓名（支援模糊搜尋）" : "輸入生日（六或七碼，如 800515）"} style={inp} maxLength={mode === "bday" ? 7 : 50} />
     {/* Multi-patient picker */}
     {q.length >= 1 && distinctPatients.length > 1 && !selPatient && (
       <div style={{ marginTop: 10, borderRadius: 8, border: "1px solid #E0D5C1", overflow: "hidden" }}>
@@ -1550,7 +1550,7 @@ function LuAdminDetail({ appt, appts, onClose, onDelete, onUpdate, onAlert, onCo
     {editing && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: "0 2px" }}>
       <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>姓名</label><input value={patient} onChange={e => setPatient(e.target.value)} style={{ ...sel, cursor: "text" }} /></div>
       <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>病歷號</label><input value={chartNum} onChange={e => setChartNum(e.target.value)} style={{ ...sel, cursor: "text" }} /></div>
-      <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>生日（民國六碼）</label><input value={bday} onChange={e => setBday(e.target.value.replace(/\D/g,"").slice(0,6))} style={{ ...sel, cursor: "text" }} maxLength={6} /></div>
+      <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>生日（民國年月日，六碼或七碼）</label><input value={bday} onChange={e => setBday(fmtBdayInput(e.target.value))} style={{ ...sel, cursor: "text" }} maxLength={7} /></div>
       <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>身分證字號</label><input value={idNum} onChange={e => setIdNum(e.target.value.toUpperCase())} style={{ ...sel, cursor: "text" }} maxLength={10} /></div>
       <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>時長</label><select value={String(dur)} onChange={e => setDur(Number(e.target.value))} style={sel}>{DURATIONS.map(d => <option key={d} value={String(d)}>{d} 分鐘</option>)}</select></div>
       <div><label style={{ fontSize: 10, fontWeight: 600, color: "#5A4A3A", display: "block", marginBottom: 3 }}>自轉／非自轉</label><select value={selfRef ? "self" : "other"} onChange={e => setSelfRef(e.target.value === "self")} style={sel}><option value="self">自轉</option><option value="other">非自轉</option></select></div>
@@ -1953,6 +1953,11 @@ function ThFilterBar({ filterTh, setFilterTh, showNames, onLuClick }) {
   </div>);
 }
 
+// 生日：民國年月日。民國99年以前出生為六碼（YYMMDD，如 800515），民國100年以後出生為七碼（YYYMMDD，如 1000515）。
+// 輸入七碼且開頭為 0（如病歷系統匯出的 0800515）時，自動去掉開頭的 0 轉成六碼，維持與既有資料一致。
+function fmtBdayInput(v) { const d = String(v || "").replace(/\D/g, "").slice(0, 7); return d.length === 7 && d[0] === "0" ? d.slice(1) : d; }
+function isValidBdayFront(b) { return /^\d{6}$/.test(b || "") || /^1\d{6}$/.test(b || ""); }
+
 // 後台免重新輸入密碼的有效時間（同一台裝置、從輸入密碼成功起算）。要改時限只要改這個數字。
 const ADMIN_SESSION_HOURS = 24;
 const ADMIN_LOGIN_STAMP_KEY = "adminLoginAt";
@@ -2137,7 +2142,7 @@ export default function App() {
           return {
             chartNum: String(parseInt(rawChart) || 0), // remove leading zeros
             name: cols[1] || "",
-            birthday: bday7.length === 7 ? bday7.slice(1) : bday7, // 7→6 digits
+            birthday: bday7.length === 7 && bday7[0] === "0" ? bday7.slice(1) : bday7, // 開頭補0的七碼→六碼；民國100年後的七碼（開頭為1）保留
             idNum: (cols[3] || "").toUpperCase(),
           };
         }).filter(r => r.chartNum && r.name);
