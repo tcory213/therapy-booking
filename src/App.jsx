@@ -1861,8 +1861,8 @@ function SalarySummary({ appts, luAppts, cs, onMonthChange }) {
               <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 11, fontFamily: "'Noto Sans TC', sans-serif" }}>
                 <thead><tr style={{ background: "#F5F0E5" }}>
                   {(selTh === "LU"
-                    ? (salaryUnlocked ? ["薪資", "日期", "時間", "患者", "時長", "轉介", "收費"] : ["日期", "時間", "患者", "時長", "轉介"])
-                    : (salaryUnlocked ? ["薪資", "日期", "時間", "患者", "項目", "時長", "班別", "轉介", "收費"] : ["日期", "時間", "患者", "項目", "時長", "班別", "轉介"])
+                    ? (salaryUnlocked ? ["日期", "時間", "患者", "時長", "轉介", "收費", "抽成"] : ["日期", "時間", "患者", "時長", "轉介"])
+                    : (salaryUnlocked ? ["日期", "時間", "患者", "項目", "時長", "班別", "轉介", "收費", "抽成"] : ["日期", "時間", "患者", "項目", "時長", "班別", "轉介"])
                   ).map(h => (
                     <th key={h} style={{ padding: "6px 8px", borderBottom: "1.5px solid #D4C5A9", textAlign: "left", fontWeight: 600, color: "#5A4A3A", whiteSpace: "nowrap" }}>{h}</th>
                   ))}
@@ -1884,7 +1884,6 @@ function SalarySummary({ appts, luAppts, cs, onMonthChange }) {
                     const dayBorder = prevDate && prevDate !== a.date ? "3px solid #C4A882" : "1px solid #EDE5D5";
                     return (
                       <tr key={a.id} style={{ borderTop: dayBorder }}>
-                        {salaryUnlocked && <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 700, color: "#C2563A" }}>${pay}</td>}
                         <td style={{ padding: "5px 8px", whiteSpace: "nowrap" }}>{a.date}</td>
                         <td style={{ padding: "5px 8px" }}>{a.time}</td>
                         <td style={{ padding: "5px 8px", fontWeight: 600 }}>{a.patient}</td>
@@ -1893,6 +1892,7 @@ function SalarySummary({ appts, luAppts, cs, onMonthChange }) {
                         {!isLu && <td style={{ padding: "5px 8px" }}><span style={{ color: a.onDuty ? "#2E7D6F" : "#C2563A", fontWeight: 600 }}>{a.onDuty ? "班內" : "班外"}</span></td>}
                         <td style={{ padding: "5px 8px" }}><span style={{ color: a.selfRef ? "#5B6ABF" : "#B8860B", fontWeight: 600 }}>{a.selfRef ? "自轉" : "非自轉"}</span></td>
                         {salaryUnlocked && <td style={{ padding: "5px 8px", textAlign: "right" }}>{showRevenue ? `$${revenue}` : "-"}</td>}
+                        {salaryUnlocked && <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: 700, color: "#C2563A" }}>${pay}</td>}
                       </tr>
                     );
                   })}
@@ -1903,11 +1903,11 @@ function SalarySummary({ appts, luAppts, cs, onMonthChange }) {
                     <td style={{ padding: "8px", textAlign: "right", color: "#3D2B1F", fontSize: 13 }}>NT$ {(selTh === "LU" ? luSummary.totalPay : selSummary.totalPay).toLocaleString()}</td>
                   </tr>
                   {selTh !== "LU" && teamBonus[selTh] > 0 && <tr style={{ background: "#E8F5F0" }}>
-                    <td colSpan={9} style={{ padding: "6px 8px", textAlign: "right", color: "#2E7D6F", fontSize: 11 }}>全團分潤（徒手5%）</td>
+                    <td colSpan={8} style={{ padding: "6px 8px", textAlign: "right", color: "#2E7D6F", fontSize: 11 }}>全團分潤（徒手5%）</td>
                     <td style={{ padding: "6px 8px", textAlign: "right", color: "#2E7D6F", fontWeight: 700, fontSize: 12 }}>+NT$ {teamBonus[selTh].toLocaleString()}</td>
                   </tr>}
                   <tr style={{ background: "#F0E8D8", fontWeight: 700 }}>
-                    <td colSpan={selTh === "LU" ? 7 : 9} style={{ padding: "8px", textAlign: "right", color: "#3D2B1F", fontSize: 13 }}>應發合計</td>
+                    <td colSpan={selTh === "LU" ? 6 : 8} style={{ padding: "8px", textAlign: "right", color: "#3D2B1F", fontSize: 13 }}>應發合計</td>
                     <td style={{ padding: "8px", textAlign: "right", color: "#C2563A", fontSize: 14 }}>NT$ {(selTh === "LU" ? luSummary.totalPay : selSummary.totalPay + (teamBonus[selTh] || 0)).toLocaleString()}</td>
                   </tr>
                 </tfoot>}
@@ -2478,7 +2478,7 @@ export default function App() {
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet" />
     <header style={{ background: "linear-gradient(135deg, #3D2B1F, #5A3A2A)", padding: "10px 18px", boxShadow: "0 4px 20px rgba(0,0,0,0.15)" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}><div style={{ width: 32, height: 32, borderRadius: 7, background: "#C2563A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🤲</div><h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#F5EDDC", fontFamily: "'Noto Serif TC', serif", letterSpacing: 1 }}>家歡診所徒手震波預約系統{isAdmin && " — 後台"}</h1></div>
+        <div onClick={!isAdmin ? () => setPage("admin-gate") : undefined} style={{ display: "flex", alignItems: "center", gap: 10, cursor: !isAdmin ? "pointer" : "default", userSelect: "none", WebkitTapHighlightColor: "transparent" }}><div style={{ width: 32, height: 32, borderRadius: 7, background: "#C2563A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🤲</div><h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#F5EDDC", fontFamily: "'Noto Serif TC', serif", letterSpacing: 1 }}>家歡診所徒手震波預約系統{isAdmin && " — 後台"}</h1></div>
         <div style={{ display: "flex", gap: 3, alignItems: "center", flexWrap: "wrap" }}>
           {isAdmin ? (<>
             {[{ k: "schedule", l: "排程表" }, { k: "lu", l: "盧獨立時段" }, { k: "lookup", l: "🔍 查詢" }, { k: "salary", l: "薪資" }, { k: "shifts", l: "班表" }].map(t => (<button key={t.k} onClick={() => setAdminTab(t.k)} style={{ padding: "5px 10px", borderRadius: 5, border: "none", cursor: "pointer", background: adminTab === t.k ? (t.k === "lu" ? LU_COLOR : "#C2563A") : "rgba(255,255,255,0.1)", color: adminTab === t.k ? "white" : "#C4B49A", fontWeight: 600, fontSize: 14, fontFamily: "'Noto Sans TC', sans-serif" }}>{t.l}</button>))}
@@ -2495,8 +2495,7 @@ export default function App() {
             <button onClick={handleLogout} style={{ padding: "5px 10px", borderRadius: 5, border: "1px solid #C4B49A55", background: "transparent", color: "#C4B49A", cursor: "pointer", fontSize: 13 }}>🚪 登出</button>
           </>) : (<>
             {[{ k: "book", l: "📅 預約" }, { k: "lookup", l: "🔍 查詢及取消" }].map(t => (<button key={t.k} onClick={() => { setPage("front"); setFrontTab(t.k); }} style={{ padding: "6px 12px", borderRadius: 5, border: "none", cursor: "pointer", background: frontTab === t.k && page === "front" ? "#C2563A" : "rgba(255,255,255,0.1)", color: frontTab === t.k && page === "front" ? "white" : "#C4B49A", fontWeight: 600, fontSize: 14, fontFamily: "'Noto Sans TC', sans-serif" }}>{t.l}</button>))}
-            <div style={{ width: 1, height: 18, background: "#5A4A3A", margin: "0 4px" }} /><button onClick={() => setPage("admin-gate")} style={{ padding: "5px 10px", borderRadius: 5, border: "1px solid #C4B49A55", background: "transparent", color: "#C4B49A", cursor: "pointer", fontSize: 10 }}>🔐 後台</button>
-          </>)}
+                      </>)}
         </div>
       </div>
     </header>
